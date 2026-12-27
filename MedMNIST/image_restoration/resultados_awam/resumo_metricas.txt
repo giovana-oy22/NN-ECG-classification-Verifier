@@ -1,0 +1,15 @@
+RESULTADOS DA AVALIAÇÃO DO AWAM
+=============================================
+
+MSE
+Degradada: média = 0.144188 | desvio = 0.008194
+Filtrada:  média = 0.001015 | desvio = 0.000712
+
+PSNR
+Degradada: média = 8.417424 | desvio = 0.239120
+Filtrada:  média = 30.884804 | desvio = 2.921739
+
+SSIM
+Degradada: média = 0.070528 | desvio = 0.032987
+Filtrada:  média = 0.954912 | desvio = 0.011473
+
