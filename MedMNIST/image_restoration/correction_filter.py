@@ -1,13 +1,10 @@
+from pathlib import Path
+
 import numpy as np
 import torch
 import matplotlib.pyplot as plt
 from torchvision import transforms
-from medmnist import PneumoniaMNIST, OCTMNIST, BreastMNIST
-
-transform = transforms.ToTensor()
-pneumonia = PneumoniaMNIST(split='train', download=True, transform=transform)
-breast    = BreastMNIST(split='train', download=True, transform=transform)
-octmnist  = OCTMNIST(split='train', download=True, transform=transform)
+from medmnist import PneumoniaMNIST
 
 # =========================
 # Função SnP
@@ -106,6 +103,16 @@ def awam_filter(image, mask, n=3, beta=3):
 
     image = np.asarray(image, dtype=float)
     mask = np.asarray(mask, dtype=np.uint8)
+    if image.ndim == 3 and image.shape[0] == 1:
+        image = image[0]
+    if mask.ndim == 3 and mask.shape[0] == 1:
+        mask = mask[0]
+    if image.ndim != 2 or mask.shape != image.shape:
+        raise ValueError(
+            "image and mask must have matching 2D shapes "
+            "(or matching (1, height, width) shapes)"
+        )
+
     restored = image.copy()
     height, width = image.shape
 
@@ -132,50 +139,40 @@ def awam_filter(image, mask, n=3, beta=3):
     return np.clip(restored, 0, 1)
 
 
-# =========================
-# Primeiro Teste
-# =========================
+def main():
+    pneumonia_test = PneumoniaMNIST(
+        split="test",
+        download=True,
+        transform=transforms.ToTensor()
+    )
+    img, _ = pneumonia_test[0]
 
-img, label = octmnist[0]
+    noisy_img, noise_mask = snp(img, k=200, p=50, seed=1950)
+    noisy_np = noisy_img.squeeze().numpy()
+    mask_np = noise_mask.squeeze().numpy()
+    restored_np = awam_filter(noisy_np, mask_np, n=3, beta=3)
 
-noisy_img, noise_mask = snp(
-    img,
-    k=200,
-    p=50,
-    seed=1950
-)
+    fig, axes = plt.subplots(1, 4, figsize=(16, 4))
+    axes[0].imshow(img.squeeze(), cmap="gray")
+    axes[0].set_title("Original")
+    axes[1].imshow(noisy_np, cmap="gray")
+    axes[1].set_title("Salt and Pepper")
+    axes[2].imshow(mask_np, cmap="gray")
+    axes[2].set_title("Noise Mask")
+    axes[3].imshow(restored_np, cmap="gray")
+    axes[3].set_title("AWAM")
 
-noisy_np = noisy_img.squeeze().numpy()
-mask_np = noise_mask.squeeze().numpy()
+    for ax in axes:
+        ax.axis("off")
 
-restored_np = awam_filter(
-    noisy_np,
-    mask_np,
-    n=3,
-    beta=3
-)
+    output_dir = Path(__file__).resolve().parent / "assets"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    output_path = output_dir / "awam_filter_example.png"
 
-# =========================
-# Visualização
-# =========================
+    plt.tight_layout()
+    plt.savefig(output_path, dpi=300, bbox_inches="tight")
+    plt.show()
 
-fig, axes = plt.subplots(1, 4, figsize=(16, 4))
 
-axes[0].imshow(img.squeeze(), cmap="gray")
-axes[0].set_title("Original")
-
-axes[1].imshow(noisy_np, cmap="gray")
-axes[1].set_title("Salt and Pepper")
-
-axes[2].imshow(mask_np, cmap="gray")
-axes[2].set_title("Noise Mask")
-
-axes[3].imshow(restored_np, cmap="gray")
-axes[3].set_title("AWAM")
-
-for ax in axes:
-    ax.axis("off")
-
-plt.tight_layout()
-plt.savefig("./MedMNIST/image_restoration/assets/awam_filter_example.png", dpi=300, bbox_inches="tight")
-plt.show()
+if __name__ == "__main__":
+    main()
