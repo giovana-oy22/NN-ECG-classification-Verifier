@@ -115,7 +115,7 @@ images = [
 ]
 
 for ax, (image, title, cmap) in zip(axes, images):
-    ax.imshow(image, cmap=cmap)
+    ax.imshow(image, cmap=cmap, vmin=0, vmax=1)
     ax.set_title(title, fontsize=12, fontweight='bold')
     ax.axis('off')
 
